@@ -2,7 +2,7 @@
 # ABOUTME: Builds the sandboxed pi coding environment and its development tools.
 # ABOUTME: Installs shared toolchains for containers running as the host UID.
 
-FROM cgr.dev/chainguard/node:latest-dev
+FROM node:24-alpine3.23
 
 # openssh-client: ssh binary for git-over-SSH (PI_SSH_AGENT=1) and ssh-add.
 # docker-cli: docker client so pi can drive the host daemon via the mounted
@@ -53,7 +53,7 @@ RUN curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs -o /tmp/rustup-in
 ENV PATH="/home/piuser/.cargo/bin:/usr/local/share/cargo/bin:${PATH}"
 
 # Install pi globally
-RUN npm install -g "@earendil-works/pi-coding-agent@1.4.0"
+RUN npm install -g "@earendil-works/pi-coding-agent@1.7.0"
 
 # Prepend extension binaries (host-mounted via /pi-agent). Security: binaries
 # here can shadow any command; no privilege escalation (--cap-drop=ALL,
