@@ -14,6 +14,7 @@ RUN apk add --no-cache \
         docker-cli \
         git \
         openssh-client \
+        ripgrep \
         tmux \
         vim
 

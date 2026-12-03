@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# ABOUTME: Smoke tests ripgrep in the pi container.
+# ABOUTME: Verifies the image provides the rg executable on PATH.
+#MISE description="Smoke test that ripgrep is available in the container"
+set -euo pipefail
+
+DOCKER_CMD="${PI_CONTAINER_RUNTIME:-docker}"
+"${DOCKER_CMD}" run --rm pi-less-yolo:latest sh -c 'rg --version'
