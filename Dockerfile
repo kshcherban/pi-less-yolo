@@ -7,12 +7,17 @@ FROM node:24-alpine3.23
 # openssh-client: ssh binary for git-over-SSH (PI_SSH_AGENT=1) and ssh-add.
 # docker-cli: docker client so pi can drive the host daemon via the mounted
 #   runtime socket (see tasks/pi/_docker_flags). Disable with PI_NO_DOCKER=1.
+# bash: shell used by pi:shell and the container smoke tests.
+# gcc and musl-dev: C toolchain used by Rust to link binaries on Alpine.
 USER root
 RUN apk add --no-cache \
+        bash \
         curl \
         ca-certificates \
         docker-cli \
+        gcc \
         git \
+        musl-dev \
         openssh-client \
         ripgrep \
         tmux \

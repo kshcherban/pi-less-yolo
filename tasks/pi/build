@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ABOUTME: Builds the pi container image with the selected container runtime.
+# ABOUTME: Supplies the mise release signing key as a build secret.
 #MISE description="Build (or rebuild) the pi Docker image"
 set -euo pipefail
 
@@ -13,11 +15,10 @@ REPO_ROOT="${MISE_TASK_DIR}/../.."
 #   2. Add to /etc/docker/daemon.json: { "dns": ["<upstream-ip>"] }
 #   3. Restart dockerd and remove the --network=host branch below.
 DOCKER_CMD="${PI_CONTAINER_RUNTIME:-docker}"
-BUILD_FLAGS=()
+BUILD_FLAGS=(--pull)
 [[ "$(uname -s)" == "Linux" ]] && BUILD_FLAGS+=("--network=host")
 
 "${DOCKER_CMD}" build "${BUILD_FLAGS[@]}" \
-  --pull \
   --secret "id=mise_asc,src=${REPO_ROOT}/mise-release.asc" \
   -f "${REPO_ROOT}/Dockerfile" \
   -t "pi-less-yolo:latest" \
