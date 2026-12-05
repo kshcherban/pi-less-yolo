@@ -52,6 +52,21 @@ DOCKER_FLAGS=(
   "--env" "COLORTERM=${COLORTERM:-truecolor}"
 )
 
+# Share XDG caches across writable runs. Cargo uses its own home directory.
+if [[ -z "${PI_NO_CACHE:-}" && -z "${_PI_WORKDIR_RO:-}" ]]; then
+  _pi_cache_dir="${XDG_CACHE_HOME:-${HOME}/.cache}/pi-less-yolo"
+  (umask 077; mkdir -p -- "${_pi_cache_dir}/cache")
+  DOCKER_FLAGS+=(
+    "--volume" "${_pi_cache_dir}/cache:/home/piuser/.cache"
+    "--env" "XDG_CACHE_HOME=/home/piuser/.cache"
+  )
+  if [[ -z "${PI_NO_CARGO_CACHE:-}" ]]; then
+    (umask 077; mkdir -p -- "${_pi_cache_dir}/cargo")
+    DOCKER_FLAGS+=("--volume" "${_pi_cache_dir}/cargo:/home/piuser/.cargo")
+  fi
+  unset _pi_cache_dir
+fi
+
 # Podman-specific: use --userns=keep-id to properly map the user namespace
 # and avoid "crun: chown `/dev/pts/0`: Invalid argument" errors.
 if [[ "${DOCKER_CMD}" == "podman" ]]; then

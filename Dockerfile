@@ -51,12 +51,14 @@ RUN uv python install 3.14.7 \
     && ln -s "$(uv python find 3.14.7)" /usr/local/bin/python3
 
 # Install Rust with shared binaries; Cargo caches default to the runtime user's home.
-ENV RUSTUP_HOME=/usr/local/share/rustup
+# The entrypoint seeds the runtime user's rustup home from this installation.
+ARG RUSTUP_HOME=/usr/local/share/rustup
 ARG CARGO_HOME=/usr/local/share/cargo
 RUN curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh \
     && sh /tmp/rustup-init.sh -y --no-modify-path --profile minimal --default-toolchain 1.98.0 \
     && rm /tmp/rustup-init.sh
 ENV PATH="/home/piuser/.cargo/bin:/usr/local/share/cargo/bin:${PATH}"
+RUN rustup toolchain install stable --profile minimal
 
 # Install pi globally
 RUN npm install -g "@earendil-works/pi-coding-agent@1.8.0"

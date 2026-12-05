@@ -314,6 +314,20 @@ Or export it in your shell profile to make it permanent.
 > `host.docker.internal` as the `baseUrl` in `models.json` instead — Docker
 > Desktop routes that hostname to the Mac host correctly.
 
+### Shared caches
+
+Writable Pi sessions share `~/.cache` across runs. Pi mounts
+`${XDG_CACHE_HOME:-$HOME/.cache}/pi-less-yolo/cache` from the host and sets
+`XDG_CACHE_HOME` inside the container so tools such as uv can reuse downloads.
+
+Cargo uses `~/.cargo`, backed by the sibling `pi-less-yolo/cargo` directory. It
+keeps registry and Git downloads, installed tools, and any Cargo configuration
+or registry credentials created in the container. By default, compiled output
+stays in each project's `target/` directory.
+
+Set `PI_NO_CACHE=1` to skip both mounts or `PI_NO_CARGO_CACHE=1` to skip only the
+Cargo mount. `pi:readonly` skips both mounts automatically.
+
 ### Extra mounts
 
 Set `PI_EXTRA_MOUNTS` to mount additional host directories into the container —

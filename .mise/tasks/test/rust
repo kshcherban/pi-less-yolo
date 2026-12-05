@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# ABOUTME: Verifies Rust 1.98 and curl work as the container's runtime user.
-# ABOUTME: Builds, installs, and runs an offline Cargo project without root.
+# ABOUTME: Verifies bundled Rust 1.98, stable, and curl as the runtime user.
+# ABOUTME: Builds an offline Cargo project and verifies persistence between runs.
 #MISE description="Smoke test Rust compilation, Cargo installation, and curl"
 set -euo pipefail
+
+XDG_CACHE_HOME=$(mktemp -d)
+export XDG_CACHE_HOME
+unset PI_NO_CACHE PI_NO_CARGO_CACHE
+trap 'rm -rf "$XDG_CACHE_HOME"' EXIT
 
 # shellcheck source=tasks/pi/_docker_flags
 source tasks/pi/_docker_flags
@@ -15,9 +20,18 @@ source tasks/pi/_docker_flags
   trap '\''rm -rf "$project"'\'' EXIT
   cd "$project"
   cargo init --quiet --bin --name pi-rust-smoke --vcs none .
+  rustup toolchain link pi-rust-smoke "$(rustc --print sysroot)"
+  cargo +pi-rust-smoke test --quiet --offline
+  printf "[toolchain]\nchannel = \"stable\"\n" > rust-toolchain.toml
+  export RUSTUP_AUTO_INSTALL=0
   cargo build --quiet --offline
   cargo install --quiet --offline --path .
   [[ "$(pi-rust-smoke)" == "Hello, world!" ]]
   pi-rust-smoke > message.txt
   [[ "$(curl --fail --silent --show-error "file://$project/message.txt")" == "Hello, world!" ]]
+'
+
+# shellcheck disable=SC2016  # The installed binary runs in a fresh container.
+"${DOCKER_CMD}" run "${DOCKER_FLAGS[@]}" pi-less-yolo:latest sh -euc '
+  test "$(pi-rust-smoke)" = "Hello, world!"
 '
