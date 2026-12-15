@@ -61,7 +61,7 @@ ENV PATH="/home/piuser/.cargo/bin:/usr/local/share/cargo/bin:${PATH}"
 RUN rustup toolchain install stable --profile minimal
 
 # Install pi globally
-RUN npm install -g "@earendil-works/pi-coding-agent@1.8.0"
+RUN npm install -g "@earendil-works/pi-coding-agent@1.10.0"
 
 # Prepend extension binaries (host-mounted via /pi-agent). Security: binaries
 # here can shadow any command; no privilege escalation (--cap-drop=ALL,
