@@ -17,6 +17,7 @@ RUN apk add --no-cache \
         docker-cli \
         gcc \
         git \
+        github-cli \
         musl-dev \
         openssh-client \
         ripgrep \

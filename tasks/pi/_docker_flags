@@ -150,6 +150,20 @@ for var in "${PI_ENV_VARS[@]}"; do
   [ -n "${!var:-}" ] && DOCKER_FLAGS+=("--env" "$var=${!var}")
 done
 
+# Forward GitHub credentials by name to keep the token out of runtime arguments.
+if [[ "${PI_GH:-}" == "1" && -z "${_PI_WORKDIR_RO:-}" ]]; then
+  GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+  if [[ -z "$GH_TOKEN" ]] && command -v gh >/dev/null 2>&1; then
+    GH_TOKEN="$(gh auth token --hostname github.com 2>/dev/null || true)"
+  fi
+  if [[ -n "$GH_TOKEN" ]]; then
+    export GH_TOKEN
+    DOCKER_FLAGS+=("--env" "GH_TOKEN")
+  else
+    echo "warning: PI_GH=1 but no GitHub credentials found — run gh auth login on the host" >&2
+  fi
+fi
+
 # Git identity: mount ~/.gitconfig read-only. Opt out with PI_NO_GITCONFIG=1.
 # Credential helpers (e.g. osxkeychain) are unavailable; git falls back to prompting.
 if [[ -z "${PI_NO_GITCONFIG:-}" && -f "${HOME}/.gitconfig" ]]; then

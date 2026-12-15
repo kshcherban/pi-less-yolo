@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# ABOUTME: Checks GitHub CLI availability and opt-in authentication.
+# ABOUTME: Exercises token selection offline without using personal credentials.
+#MISE description="Test GitHub CLI and host credential forwarding"
+set -euo pipefail
+
+unset PI_GH _PI_WORKDIR_RO
+PI_CONTAINER_RUNTIME="${PI_CONTAINER_RUNTIME:-docker}"
+export PI_NO_DOCKER=1 GH_TOKEN=primary GITHUB_TOKEN=secondary
+
+check_forwarding() (
+  # shellcheck source=tasks/pi/_docker_flags
+  source tasks/pi/_docker_flags
+  if [[ -n "$1" ]]; then
+    [[ " ${DOCKER_FLAGS[*]} " == *" --env GH_TOKEN "* ]]
+    [[ "$GH_TOKEN" == "$1" ]]
+    # shellcheck disable=SC2016  # Expanded inside the container.
+    "${DOCKER_CMD}" run "${DOCKER_FLAGS[@]}" "${PI_IMAGE}" bash -ec '
+      [[ -z "${GITHUB_TOKEN+x}" ]]
+      [[ "$(gh auth token --hostname github.com)" == "$1" ]]
+    ' -- "$1"
+  else
+    # shellcheck disable=SC2016  # Expanded inside the container.
+    "${DOCKER_CMD}" run "${DOCKER_FLAGS[@]}" "${PI_IMAGE}" bash -ec '
+      [[ -z "${GH_TOKEN+x}${GITHUB_TOKEN+x}" ]]
+    '
+  fi
+)
+
+check_forwarding ""
+PI_GH=1
+check_forwarding primary
+_PI_WORKDIR_RO=1 check_forwarding ""
+unset GH_TOKEN
+check_forwarding secondary
+
+unset GITHUB_TOKEN
+GH_CONFIG_DIR=$(mktemp -d)
+export GH_CONFIG_DIR
+trap 'rm -rf "$GH_CONFIG_DIR"' EXIT
+
+# An empty config alone still allows gh to read the host keychain.
+for tool in id mkdir "$PI_CONTAINER_RUNTIME"; do
+  ln -s "$(command -v "$tool")" "$GH_CONFIG_DIR/"
+done
+warning=$(
+  unset PI_SSH_AGENT
+  PATH="$GH_CONFIG_DIR"
+  # shellcheck source=tasks/pi/_docker_flags
+  source tasks/pi/_docker_flags 2>&1
+  [[ " ${DOCKER_FLAGS[*]} " != *" GH_TOKEN"* ]]
+)
+[[ "$warning" == "warning: PI_GH=1 but no GitHub credentials found — run gh auth login on the host" ]]
+
+if command -v gh >/dev/null 2>&1; then
+  printf 'github.com:\n    oauth_token: stored\n' > "$GH_CONFIG_DIR/hosts.yml"
+  check_forwarding stored
+fi
+
+"$PI_CONTAINER_RUNTIME" run --rm pi-less-yolo:latest bash -c 'gh --version'

@@ -252,6 +252,27 @@ If `~/.gitconfig` exists on the host it is mounted read-only at startup, so the 
 
 > **Note:** credential helpers referenced in `~/.gitconfig` (e.g. `osxkeychain`, `libsecret`) are not available inside the container. They fail gracefully — git falls back to prompting for credentials.
 
+### GitHub CLI
+
+The image includes `gh`. To use your host's active github.com login, run
+`gh auth login` on the host if needed, then start a session with forwarding enabled.
+
+```bash
+PI_GH=1 mise run pi
+PI_GH=1 mise run pi:shell
+```
+
+The launcher uses the first available value from `GH_TOKEN`, `GITHUB_TOKEN`,
+or the host's `gh auth token --hostname github.com`. It passes that value as
+`GH_TOKEN` without mounting your GitHub CLI configuration. If no token is
+available, the launcher warns and continues. Forwarding is off by default
+and always disabled for `pi:readonly`.
+
+> **Security note:** The agent and other container processes can use the token's
+> full permissions, including write access. Anyone with access to the container
+> runtime can inspect the token. Set a fine-grained `GH_TOKEN` on the host to
+> limit repository access and permissions.
+
 ### Container context prompt
 
 By default pi is told it is running inside a Docker container as a non-root user, and that sudo and system package installation are unavailable. When the runtime socket is mounted (the default) it is also told the Docker CLI is available; with `PI_NO_DOCKER=1` it is told the socket is unavailable instead. `PI_NO_CONTAINER_PROMPT=1` suppresses the prompt entirely.

@@ -6,6 +6,7 @@ set -euo pipefail
 
 mise run test:pi
 mise run test:docker
+mise run test:gh
 mise run test:python
 mise run test:cache
 mise run test:rust
